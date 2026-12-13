@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Evil Genius Galaxy — Applications of Calculus</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a14;--accent:#ff4d00;--purple:#9b59b6;--panel:#14142a;--card:#1a1a3e;--text:#e0e0e0;--dim:#666;--gold:#ffd740}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+canvas#bgCv{position:fixed;inset:0;z-index:0}
+#universe{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;transform-origin:0 0;will-change:transform}
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px;z-index:50;pointer-events:none}
+.hud-left{display:flex;flex-direction:column;gap:4px}
+.brand{font-size:14px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:2px;text-shadow:0 0 10px rgba(255,77,0,.4)}
+.xp-bar{width:120px;height:6px;background:#1a1a3e;border-radius:3px;overflow:hidden}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:3px;transition:width .4s}
+.hud-stats{font-size:11px;color:var(--dim)}
+.hud-right{display:flex;gap:10px;pointer-events:auto}
+.hud-btn{background:rgba(20,20,42,.85);border:1px solid rgba(155,89,182,.3);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+.hud-btn:active{background:rgba(155,89,182,.3)}
+/* Back button */
+#backBtn{display:none;position:fixed;top:60px;left:16px;z-index:50;background:rgba(20,20,42,.9);border:1px solid rgba(255,77,0,.4);color:var(--accent);padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer}
+#backBtn:active{background:rgba(255,77,0,.2)}
+/* Planet */
+.planet{position:absolute;cursor:pointer;z-index:5}
+.planet-sphere{position:relative;width:100%;height:100%;animation:float 4s ease-in-out infinite}
+.planet-sphere .body{position:absolute;inset:10%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8c42,#ff4d00 40%,#8b1a00 80%,#2a0800);box-shadow:0 0 40px rgba(255,77,0,.5),0 0 80px rgba(255,77,0,.2),inset -8px -6px 20px rgba(0,0,0,.5)}
+.planet-sphere .ring{position:absolute;top:38%;left:-15%;width:130%;height:24%;border:2px solid rgba(255,77,0,.3);border-radius:50%;transform:rotateX(75deg)}
+.planet-label{position:absolute;width:200px;text-align:center;font-size:13px;font-weight:600;color:var(--accent);text-shadow:0 0 8px rgba(255,77,0,.4);pointer-events:none}
+/* Stars (subtopics) */
+.star{position:absolute;width:22px;height:22px;border-radius:50%;cursor:pointer;z-index:6;opacity:0;pointer-events:none;transition:opacity .4s,transform .3s}
+.star.vis{opacity:1;pointer-events:auto}
+.star .glow{position:absolute;inset:-4px;border-radius:50%;animation:pulse 2s ease-in-out infinite}
+.star .core{position:absolute;inset:2px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,currentColor 60%,rgba(0,0,0,.3))}
+.star:active{transform:scale(1.3)}
+.star-label{position:absolute;font-size:10px;font-weight:600;text-align:center;width:90px;pointer-events:none;opacity:0;transition:opacity .4s}
+.star-label.vis{opacity:1}
+.star-count{font-size:9px;color:var(--dim);display:block}
+/* Connections */
+.conn-line{position:absolute;height:1px;transform-origin:0 0;z-index:3;opacity:0;transition:opacity .6s}
+.conn-line.vis{opacity:.35}
+/* Spaceship */
+.spaceship{position:absolute;cursor:pointer;z-index:7;opacity:0;pointer-events:none;transition:opacity .5s}
+.spaceship.vis{opacity:1;pointer-events:auto}
+.ship-body{width:48px;height:48px;position:relative;animation:shipFloat 3s ease-in-out infinite alternate}
+.ship-hex{position:absolute;inset:0;background:linear-gradient(135deg,#2d1b69,#1a1a3e);clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);box-shadow:0 0 20px rgba(155,89,182,.4)}
+.ship-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;z-index:1}
+.ship-ring{position:absolute;inset:-6px;border:1px solid rgba(155,89,182,.3);border-radius:50%;animation:pulse 2.5s ease-in-out infinite}
+.ship-label{position:absolute;top:56px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:600;color:var(--purple);white-space:nowrap;text-shadow:0 0 6px rgba(155,89,182,.3)}
+/* Study Overlay */
+#studyOv{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#studyOv.open{opacity:1;pointer-events:auto}
+#studyPanel{width:100%;max-width:500px;max-height:85vh;background:var(--panel);border-radius:20px 20px 0 0;padding:20px 18px 30px;overflow-y:auto;transform:translateY(100%);transition:transform .3s}
+#studyOv.open #studyPanel{transform:translateY(0)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.panel-title{font-size:16px;font-weight:700}
+.panel-close{background:none;border:none;color:var(--dim);font-size:22px;cursor:pointer;padding:4px 8px}
+.diff-stars{display:flex;gap:3px;margin-bottom:14px}
+.diff-stars span{font-size:14px}
+.q-card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px}
+.q-num{font-size:11px;color:var(--dim);margin-bottom:6px}
+.q-text{font-size:14px;line-height:1.5;margin-bottom:12px;white-space:pre-line}
+.q-btn{display:inline-block;padding:8px 16px;border-radius:8px;border:none;font-size:13px;cursor:pointer;margin-right:8px;margin-bottom:6px}
+.btn-hint{background:rgba(155,89,182,.2);color:var(--purple);border:1px solid rgba(155,89,182,.3)}
+.btn-show{background:rgba(255,77,0,.15);color:var(--accent);border:1px solid rgba(255,77,0,.3)}
+.hint-box,.ans-box{margin-top:10px;padding:12px;border-radius:8px;font-size:13px;line-height:1.5;display:none;white-space:pre-line}
+.hint-box{background:rgba(155,89,182,.1);border-left:3px solid var(--purple)}
+.ans-box{background:rgba(255,77,0,.1);border-left:3px solid var(--accent)}
+.hint-box.show,.ans-box.show{display:block}
+.rate-row{display:flex;gap:8px;margin-top:12px;display:none}
+.rate-row.show{display:flex}
+.rate-btn{flex:1;padding:10px;border-radius:8px;border:none;font-size:12px;font-weight:600;cursor:pointer}
+.rate-nailed{background:rgba(0,229,255,.15);color:#00e5ff;border:1px solid rgba(0,229,255,.3)}
+.rate-practice{background:rgba(255,215,64,.15);color:var(--gold);border:1px solid rgba(255,215,64,.3)}
+.q-nav{display:flex;justify-content:space-between;margin-top:14px}
+.nav-btn{padding:8px 18px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:var(--card);color:var(--text);font-size:13px;cursor:pointer}
+.nav-btn:disabled{opacity:.3;cursor:default}
+/* Formula Overlay */
+#formulaOv{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#formulaOv.open{opacity:1;pointer-events:auto}
+#formulaPanel{width:100%;max-width:500px;max-height:85vh;background:var(--panel);border-radius:20px 20px 0 0;padding:20px 18px 30px;overflow-y:auto;transform:translateY(100%);transition:transform .3s}
+#formulaOv.open #formulaPanel{transform:translateY(0)}
+.formula-section{margin-bottom:18px}
+.formula-section h3{font-size:14px;font-weight:700;color:var(--purple);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+.formula-item{background:var(--card);border-radius:8px;padding:10px 14px;margin-bottom:6px;font-size:13px;line-height:1.5}
+.formula-item strong{color:var(--accent)}
+.tip-item{background:rgba(255,215,64,.08);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:6px;font-size:13px;line-height:1.5;color:var(--gold)}
+/* Settings Overlay */
+#settingsOv{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#settingsOv.open{opacity:1;pointer-events:auto}
+.settings-box{background:var(--panel);border-radius:16px;padding:24px;width:280px;text-align:center}
+.settings-box h2{font-size:18px;margin-bottom:16px}
+.reset-btn{background:rgba(255,77,0,.2);color:var(--accent);border:1px solid rgba(255,77,0,.3);padding:10px 24px;border-radius:8px;font-size:14px;cursor:pointer;margin-bottom:12px}
+.close-settings{background:none;border:1px solid rgba(255,255,255,.15);color:var(--text);padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer}
+/* Animations */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes pulse{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:.8;transform:scale(1.15)}}
+@keyframes shipFloat{0%{transform:translateY(0) rotate(-2deg)}100%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+/* Responsive */
+@media(max-width:600px){
+  .brand{font-size:12px;letter-spacing:1.5px}
+  .xp-bar{width:90px;height:5px}
+  .hud-stats{font-size:10px}
+  .hud-btn{padding:5px 8px;font-size:11px}
+  .planet-label{font-size:11px;width:150px}
+  .star-label{font-size:9px;width:80px}
+  #studyPanel{padding:16px 14px 24px}
+  .q-text{font-size:13px}
+}
+</style>
+</head>
+<body>
+<canvas id="bgCv"></canvas>
+<div id="universe"></div>
+
+<div id="hud">
+  <div class="hud-left">
+    <div class="brand">Evil Genius Galaxy</div>
+    <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+    <div class="hud-stats"><span id="lvlTxt">Lvl 1</span> · <span id="xpTxt">0 XP</span> · <span id="streakTxt">🔥 0</span></div>
+  </div>
+  <div class="hud-right">
+    <button class="hud-btn" id="settingsBtn">⚙</button>
+  </div>
+</div>
+
+<button id="backBtn" onclick="zoomOut()">◂ Back</button>
+
+<div id="studyOv">
+  <div id="studyPanel">
+    <div class="panel-head">
+      <span class="panel-title" id="panelTitle"></span>
+      <button class="panel-close" onclick="closeStudy()">✕</button>
+    </div>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<div id="formulaOv">
+  <div id="formulaPanel">
+    <div class="panel-head">
+      <span class="panel-title">🚀 Formula Vault</span>
+      <button class="panel-close" onclick="closeFormula()">✕</button>
+    </div>
+    <div id="formulaBody"></div>
+  </div>
+</div>
+
+<div id="settingsOv">
+  <div class="settings-box">
+    <h2>⚙ Settings</h2>
+    <button class="reset-btn" onclick="resetAll()">Reset All Progress</button><br>
+    <button class="close-settings" onclick="closeSettings()">Close</button>
+  </div>
+</div>
+
+<script>
+/* ========== QUESTION DATA ========== */
+const TOPICS = [
+  {name:"Tangent Lines",color:"#ff4d00",icon:"📐"},
+  {name:"Stationary Points",color:"#e040fb",icon:"📍"},
+  {name:"Increasing & Decreasing",color:"#00e5ff",icon:"📈"},
+  {name:"Points of Inflection",color:"#ff6e40",icon:"🔄"},
+  {name:"Curve Sketching",color:"#ffd740",icon:"✏️"},
+  {name:"Applied Problems",color:"#69f0ae",icon:"🌍"},
+  {name:"Derivative Graphs",color:"#448aff",icon:"📊"}
+];
+
+const QUESTIONS = {
+"Tangent Lines":[
+{q:"Find f′(x) if f(x) = x³ − 3x² + 4x − 8.\nThen find the slope of the tangent at x = 2.",d:1,
+hint:"Use the power rule: d/dx(xⁿ) = nxⁿ⁻¹ on each term.\nThen substitute x = 2 into f′(x).",
+ans:"f′(x) = 3x² − 6x + 4\nf′(2) = 3(4) − 6(2) + 4 = 12 − 12 + 4 = 4\n\nSlope of tangent at x = 2 is 4."},
+{q:"Find the equation of the tangent to f(x) = 2x² − 4x − 5 at the point (3, 1).",d:2,
+hint:"Step 1: Differentiate to get f′(x).\nStep 2: Find the slope m = f′(3).\nStep 3: Use y − y₁ = m(x − x₁).",
+ans:"f′(x) = 4x − 4\nf′(3) = 12 − 4 = 8\n\ny − 1 = 8(x − 3)\ny = 8x − 23"},
+{q:"Find the equation of the tangent to y = ln(x) + x − 2 at x = 1.",d:3,
+hint:"Differentiate: d/dx(ln x) = 1/x.\nFind y when x = 1 for the point.\nThen use y − y₁ = m(x − x₁).",
+ans:"dy/dx = 1/x + 1\nAt x = 1: slope = 1/1 + 1 = 2\ny(1) = ln(1) + 1 − 2 = 0 − 1 = −1\nPoint: (1, −1)\n\ny − (−1) = 2(x − 1)\ny = 2x − 3"},
+{q:"Find the equation of the tangent to y = e³ˣ at the point (0, 1).",d:3,
+hint:"Use the chain rule: d/dx(e³ˣ) = 3e³ˣ.\nEvaluate the slope at x = 0.",
+ans:"dy/dx = 3e³ˣ\nAt x = 0: slope = 3e⁰ = 3\nPoint: (0, 1)\n\ny − 1 = 3(x − 0)\ny = 3x + 1"},
+{q:"Find the two points on y = x³ − 3x² − 5x + 10 where the tangent is parallel to y = 4x − 7.",d:4,
+hint:"Parallel lines have the same slope.\nSet dy/dx = 4 and solve the quadratic.\nThen find y for each x.",
+ans:"dy/dx = 3x² − 6x − 5\nSet 3x² − 6x − 5 = 4\n3x² − 6x − 9 = 0\nx² − 2x − 3 = 0\n(x − 3)(x + 1) = 0\nx = 3 or x = −1\n\nAt x = 3: y = 27 − 27 − 15 + 10 = −5 → (3, −5)\nAt x = −1: y = −1 − 3 + 5 + 10 = 11 → (−1, 11)"}
+],
+"Stationary Points":[
+{q:"Show that y = x² − 4x + 9 has a local minimum and find the turning point.",d:2,
+hint:"Find dy/dx, set it = 0 to get the x-value.\nUse the second derivative test: d²y/dx² > 0 means local min.",
+ans:"dy/dx = 2x − 4 = 0 → x = 2\ny(2) = 4 − 8 + 9 = 5\nTurning point: (2, 5)\n\nd²y/dx² = 2 > 0 → Local minimum ✓"},
+{q:"Find and classify the stationary points of f(x) = x³ − 9x² + 15x.",d:3,
+hint:"Set f′(x) = 0. You'll get a quadratic.\nUse f″(x) to classify each point.",
+ans:"f′(x) = 3x² − 18x + 15 = 0\nx² − 6x + 5 = 0\n(x − 1)(x − 5) = 0 → x = 1, x = 5\n\nf″(x) = 6x − 18\nf″(1) = −12 < 0 → Local max at (1, 7)\nf″(5) = 12 > 0 → Local min at (5, −25)"},
+{q:"Find the stationary point of y = eˣ − x and determine its nature.",d:3,
+hint:"Differentiate eˣ normally. Set dy/dx = 0.\nRemember: eˣ = 1 when x = 0.",
+ans:"dy/dx = eˣ − 1 = 0\neˣ = 1 → x = 0\ny(0) = e⁰ − 0 = 1\nStationary point: (0, 1)\n\nd²y/dx² = eˣ\nAt x = 0: d²y/dx² = 1 > 0 → Local minimum"},
+{q:"Find the turning point of y = x² + 250/x and determine if it's a max or min.",d:3,
+hint:"Write 250/x as 250x⁻¹ before differentiating.\nSet dy/dx = 0 and solve for x.\nUse the second derivative to classify.",
+ans:"y = x² + 250x⁻¹\ndy/dx = 2x − 250x⁻² = 2x − 250/x²\n\nSet dy/dx = 0:\n2x = 250/x²\n2x³ = 250\nx³ = 125 → x = 5\ny(5) = 25 + 50 = 75\nTurning point: (5, 75)\n\nd²y/dx² = 2 + 500x⁻³\nAt x = 5: 2 + 500/125 = 2 + 4 = 6 > 0 → Local min"},
+{q:"f(x) = ax³ + bx² + c has turning points at (0, 4) and (−1, 5). Find a, b and c.",d:4,
+hint:"f(0) = 4 gives c directly.\nf′(x) = 3ax² + 2bx = 0 at x = 0 (always true) and x = −1.\nf(−1) = 5 gives another equation.",
+ans:"f(0) = c = 4\nf′(x) = 3ax² + 2bx = x(3ax + 2b)\nf′(−1) = 0: −3a + 2b = 0 → b = 3a/2\n\nf(−1) = −a + b + 4 = 5\n−a + 3a/2 = 1\na/2 = 1 → a = 2\nb = 3(2)/2 = 3\n\na = 2, b = 3, c = 4"}
+],
+"Increasing & Decreasing":[
+{q:"Find the intervals where f(x) = 4x² + 4x + 7 is increasing and decreasing.",d:2,
+hint:"Find f′(x) and set it = 0 to find the critical point.\nTest f′(x) on each side:\nf′(x) > 0 → increasing, f′(x) < 0 → decreasing.",
+ans:"f′(x) = 8x + 4 = 0 → x = −½\n\nFor x < −½: f′(x) < 0 → Decreasing\nFor x > −½: f′(x) > 0 → Increasing\n\nDecreasing on (−∞, −½)\nIncreasing on (−½, ∞)"},
+{q:"Find the intervals where f(x) = x³ − 3x² − 9x + 9 is increasing and decreasing.",d:3,
+hint:"f′(x) is a quadratic — factorise it.\nTest signs in the three intervals created by the two roots.",
+ans:"f′(x) = 3x² − 6x − 9 = 3(x² − 2x − 3) = 3(x − 3)(x + 1)\n\nf′(x) = 0 at x = −1 and x = 3\n\nFor x < −1: f′(x) > 0 → Increasing\nFor −1 < x < 3: f′(x) < 0 → Decreasing\nFor x > 3: f′(x) > 0 → Increasing"},
+{q:"Show that y = x³ + 3x² + 6x is always increasing.",d:3,
+hint:"Find dy/dx and show it's always > 0.\nIf dy/dx is a quadratic, show its discriminant < 0 and leading coefficient > 0.\nΔ = b² − 4ac",
+ans:"dy/dx = 3x² + 6x + 6\n\nDiscriminant: Δ = 36 − 4(3)(6) = 36 − 72 = −36 < 0\n\nSince Δ < 0 and coefficient of x² is 3 > 0,\ndy/dx > 0 for all x ∈ ℝ.\n\n∴ y is always increasing."},
+{q:"Show that y = (2x + 4)/(3x + 6) is always increasing for x ≠ −2.",d:4,
+hint:"Use the quotient rule: d/dx(u/v) = (u′v − uv′)/v².\nSimplify the numerator carefully.",
+ans:"u = 2x + 4, u′ = 2\nv = 3x + 6, v′ = 3\n\ndy/dx = (2(3x + 6) − 3(2x + 4)) / (3x + 6)²\n= (6x + 12 − 6x − 12) / (3x + 6)²\n= 0 / (3x + 6)²\n= 0\n\n⚠ Actually dy/dx = 0 everywhere!\ny = (2x+4)/(3x+6) = 2(x+2)/3(x+2) = 2/3\nThis is a constant function (with a hole at x = −2).\nSo it's not increasing — it's constant."}
+],
+"Points of Inflection":[
+{q:"Find the point of inflection of y = x³ − 3x² − 2.",d:2,
+hint:"Find d²y/dx² and set it = 0.\nCheck that d²y/dx² changes sign at this point.\nFind the y-value.",
+ans:"dy/dx = 3x² − 6x\nd²y/dx² = 6x − 6 = 0 → x = 1\n\ny(1) = 1 − 3 − 2 = −4\nPoint of inflection: (1, −4)\n\nCheck sign change:\nx < 1: d²y/dx² < 0 (concave down)\nx > 1: d²y/dx² > 0 (concave up) ✓"},
+{q:"Show that y = cos x has a point of inflection at x = π/2.",d:3,
+hint:"Differentiate cos x twice.\nEvaluate d²y/dx² at x = π/2.\nCheck the sign change around π/2.",
+ans:"dy/dx = −sin x\nd²y/dx² = −cos x\n\nAt x = π/2: d²y/dx² = −cos(π/2) = 0 ✓\n\nSign change:\nx < π/2: −cos x < 0 (concave down)\nx > π/2: −cos x > 0 (concave up)\n\nSign changes ✓ → Point of inflection at x = π/2."},
+{q:"Show that f(x) = (x + 2)/(2x − 3) has no turning points and no points of inflection.",d:4,
+hint:"Use the quotient rule for f′(x).\nIf f′(x) is never 0, there are no turning points.\nDifferentiate again for f″(x).",
+ans:"f′(x) = (1·(2x−3) − (x+2)·2) / (2x−3)²\n= (2x − 3 − 2x − 4) / (2x−3)²\n= −7 / (2x−3)²\n\nSince (2x−3)² > 0 always, f′(x) = −7/(2x−3)² ≠ 0 ever.\n∴ No turning points.\n\nf″(x) = 28/(2x−3)³\nf″(x) = 0 has no solution (numerator is 28 ≠ 0).\n∴ No points of inflection."}
+],
+"Curve Sketching":[
+{q:"For f(x) = x³ − 3x² + 2:\n(a) Find where f(x) = 0\n(b) Find local max and min\n(c) Find the point of inflection\n(d) Sketch the curve.",d:4,
+hint:"(a) Try x = 1: f(1) = 0, so (x−1) is a factor.\n(b) Set f′(x) = 0 for turning points, use f″ to classify.\n(c) Set f″(x) = 0.\n(d) Plot all these key points.",
+ans:"(a) f(1) = 1 − 3 + 2 = 0 ✓\nf(x) = (x−1)(x²−2x−2)\nx = 1, x = 1±√3\n\n(b) f′(x) = 3x²−6x = 3x(x−2) = 0\nx = 0: f(0) = 2 → (0,2)\nf″(0) = −6 < 0 → Local max at (0, 2)\nx = 2: f(2) = 8−12+2 = −2 → (2,−2)\nf″(2) = 6 > 0 → Local min at (2, −2)\n\n(c) f″(x) = 6x−6 = 0 → x = 1\nInflection at (1, 0)"},
+{q:"Given y = 2x² − ln(x) for x > 0:\n(a) Show the slope is 3 at x = 1.\n(b) Find the turning point.",d:4,
+hint:"(a) Find dy/dx and evaluate at x = 1.\n(b) Set dy/dx = 0 — you'll need to solve 4x = 1/x.",
+ans:"(a) dy/dx = 4x − 1/x\nAt x = 1: 4(1) − 1/1 = 3 ✓\n\n(b) Set dy/dx = 0:\n4x − 1/x = 0\n4x = 1/x\n4x² = 1\nx² = ¼\nx = ½ (x > 0)\n\ny(½) = 2(¼) − ln(½) = ½ + ln 2\nTurning point: (½, ½ + ln 2)\n\nd²y/dx² = 4 + 1/x² > 0 always → Local min"},
+{q:"y = ax² + bx + 5 has a slope of 4 at the point (5, 0).\nFind a and b.",d:5,
+hint:"Two conditions give two equations:\n1. The point (5,0) is on the curve: 25a + 5b + 5 = 0\n2. dy/dx = 4 when x = 5: 10a + b = 4",
+ans:"Condition 1: 25a + 5b + 5 = 0 → 5a + b = −1\nCondition 2: dy/dx = 2ax + b\nAt x = 5: 10a + b = 4\n\nSubtract: 5a = 5 → a = 1\nb = −1 − 5(1) = −6\n\na = 1, b = −6\ny = x² − 6x + 5"}
+],
+"Applied Problems":[
+{q:"Sarah throws a stone off a 500m cliff. Its path is y = −x²/125 (height lost vs horizontal distance).\n(a) How far does it travel horizontally?\n(b) Find the angle it enters the ground.",d:3,
+hint:"(a) The stone hits the ground when y = −500 (it falls 500m).\n(b) The angle of entry relates to the slope: tan θ = |dy/dx| at that point.",
+ans:"(a) Set y = −500:\n−x²/125 = −500\nx² = 62500\nx = 250m horizontally\n\n(b) dy/dx = −2x/125\nAt x = 250: dy/dx = −500/125 = −4\n\ntan θ = |−4| = 4\nθ = arctan(4) ≈ 76°\n\nThe stone hits the ground at ~76° to the horizontal."},
+{q:"A mountain pass is modelled by y = 2 + 0.12x − 0.01x³, 0 ≤ x ≤ 3 (km).\n(a) Find the gradient at the start (x = 0).\n(b) Find where the road is steepest uphill.\n(c) Find the height of the peak.",d:3,
+hint:"(a) Find dy/dx at x = 0.\n(b) The steepest uphill point is where the gradient starts decreasing — find d²y/dx² = 0.\n(c) The peak is where dy/dx = 0.",
+ans:"dy/dx = 0.12 − 0.03x²\n\n(a) At x = 0: dy/dx = 0.12\nGradient at start = 0.12 (or 12%)\n\n(b) d²y/dx² = −0.06x = 0 → x = 0\nThe steepest uphill gradient is at the start.\n\n(c) dy/dx = 0: 0.12 = 0.03x²\nx² = 4 → x = 2\ny(2) = 2 + 0.24 − 0.08 = 2.16 km\n\nPeak height = 2.16 km"},
+{q:"The curve y = √(x + 2) crosses the x-axis at A and the y-axis at B.\n(a) Find A and B.\n(b) Find the equation of the tangent at x = −1.\n(c) If the tangent meets the x-axis at C and y-axis at D, find |CD|.",d:4,
+hint:"(a) x-axis: y = 0; y-axis: x = 0.\n(b) Rewrite as (x+2)^(1/2) and use the chain rule.\n(c) Find where the tangent line = 0 for each axis, then distance formula.",
+ans:"(a) y = 0: √(x+2) = 0 → x = −2, A = (−2, 0)\nx = 0: y = √2, B = (0, √2)\n\n(b) y = (x+2)^(1/2)\ndy/dx = ½(x+2)^(-1/2) = 1/(2√(x+2))\nAt x = −1: slope = 1/(2√1) = ½\ny(−1) = √1 = 1, point (−1, 1)\n\ny − 1 = ½(x + 1)\ny = ½x + 3/2\n\n(c) C (y=0): 0 = ½x + 3/2 → x = −3, C = (−3, 0)\nD (x=0): y = 3/2, D = (0, 3/2)\n|CD| = √(9 + 9/4) = √(45/4) = 3√5/2"}
+],
+"Derivative Graphs":[
+{q:"Given f′(x) = 3x² − 6x − 9, find the x-values of the stationary points of f(x) and classify them.",d:2,
+hint:"Stationary points occur where f′(x) = 0.\nClassify using f″(x): the derivative of f′(x).",
+ans:"f′(x) = 3x² − 6x − 9 = 3(x² − 2x − 3) = 3(x−3)(x+1) = 0\nStationary points at x = −1 and x = 3\n\nf″(x) = 6x − 6\nf″(−1) = −12 < 0 → Local maximum at x = −1\nf″(3) = 12 > 0 → Local minimum at x = 3"},
+{q:"The derivative of f(x) is f′(x) = (x − 2)(x + 1).\nFind where f is increasing, decreasing, and the x-values of turning points.",d:3,
+hint:"f′(x) = 0 gives the turning points.\nTest the sign of f′(x) in each interval.\nRemember: f′(x) > 0 → increasing.",
+ans:"f′(x) = (x−2)(x+1) = 0 → x = −1, x = 2\n\nTest intervals:\nx < −1: f′(x) = (−)(−) = + → Increasing\n−1 < x < 2: f′(x) = (−)(+) = − → Decreasing\nx > 2: f′(x) = (+)(+) = + → Increasing\n\nTurning points: Local max at x = −1, Local min at x = 2"},
+{q:"If f′(a) = 0 and f″(a) > 0, what is the nature of the point x = a on f(x)?\nWhat if f″(a) = 0 instead?",d:3,
+hint:"This is the Second Derivative Test.\nThink about what the sign of f″ tells you about concavity.",
+ans:"If f′(a) = 0 and f″(a) > 0:\nThe curve is concave up at x = a.\n∴ x = a is a local minimum.\n\nIf f′(a) = 0 and f″(a) = 0:\nThe test is inconclusive.\nx = a could be a local max, local min, or point of inflection.\nYou need to check the sign of f′(x) on either side of a,\nor use higher derivatives."}
+]
+};
+
+/* ========== STATE ========== */
+const KEY='eg_data';
+let state;
+function loadState(){
+  try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!state)state={xp:0,level:1,streak:0,lastDate:null,ratings:{}};
+}
+function saveState(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function todayStr(){return new Date().toISOString().slice(0,10)}
+function addXP(n){
+  state.xp+=n;
+  while(state.xp>=state.level*50){state.xp-=state.level*50;state.level++}
+  const d=todayStr();
+  if(state.lastDate!==d){if(state.lastDate===new Date(Date.now()-864e5).toISOString().slice(0,10))state.streak++;else state.streak=1;state.lastDate=d}
+  saveState();updateHUD();
+}
+function updateHUD(){
+  document.getElementById('xpFill').style.width=(state.xp/(state.level*50)*100)+'%';
+  document.getElementById('lvlTxt').textContent='Lvl '+state.level;
+  document.getElementById('xpTxt').textContent=state.xp+' XP';
+  document.getElementById('streakTxt').textContent='🔥 '+state.streak;
+}
+function ratingKey(topic,qi){return topic+'::'+qi}
+function getProgress(topic){
+  const qs=QUESTIONS[topic]||[];
+  let done=0;
+  qs.forEach((_,i)=>{if(state.ratings[ratingKey(topic,i)])done++});
+  return {done,total:qs.length};
+}
+
+/* ========== STARFIELD ========== */
+function initStars(){
+  const c=document.getElementById('bgCv'),ctx=c.getContext('2d');
+  let w,h,stars=[];
+  function resize(){w=c.width=window.innerWidth;h=c.height=window.innerHeight;stars=[];for(let i=0;i<200;i++)stars.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.3,a:Math.random(),s:Math.random()*.005+.002})}
+  function draw(){ctx.clearRect(0,0,w,h);stars.forEach(s=>{s.a+=s.s;if(s.a>1)s.a=0;const o=s.a<.5?s.a*2:(1-s.a)*2;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${o*.7})`;ctx.fill()});requestAnimationFrame(draw)}
+  resize();draw();window.addEventListener('resize',resize);
+}
+
+/* ========== VIEWPORT ========== */
+const uni=document.getElementById('universe');
+let vp={x:0,y:0,s:1};
+let animId=null;
+const MIN_S=0.4,MAX_S=5;
+
+function applyVP(){
+  uni.style.transform=`translate(${vp.x}px,${vp.y}px) scale(${vp.s})`;
+}
+
+/* Animated zoom to target */
+function animateTo(tx,ty,ts,dur){
+  if(animId)cancelAnimationFrame(animId);
+  const sx=vp.x,sy=vp.y,ss=vp.s;
+  const st=performance.now();
+  dur=dur||500;
+  function step(now){
+    let t=Math.min(1,(now-st)/dur);
+    t=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    vp.x=sx+(tx-sx)*t;
+    vp.y=sy+(ty-sy)*t;
+    vp.s=ss+(ts-ss)*t;
+    applyVP();
+    if(t<1)animId=requestAnimationFrame(step);else animId=null;
+  }
+  animId=requestAnimationFrame(step);
+}
+
+/* ========== TOUCH HANDLING ========== */
+let prevTouches=[];
+let isPanning=false;
+let wasDrag=false;
+let panStartX=0,panStartY=0;
+let vpStartX=0,vpStartY=0;
+let lastDx=0,lastDy=0,lastMoveT=0;
+let velX=0,velY=0;
+let momentumId=null;
+let pinchPrevDist=0,pinchPrevCx=0,pinchPrevCy=0;
+const DRAG_THRESH=8;
+
+function isOverlayOpen(){
+  return document.getElementById('studyOv').classList.contains('open')||
+         document.getElementById('formulaOv').classList.contains('open')||
+         document.getElementById('settingsOv').classList.contains('open');
+}
+
+function cancelMomentum(){if(momentumId){cancelAnimationFrame(momentumId);momentumId=null}}
+
+document.addEventListener('touchstart',function(e){
+  if(isOverlayOpen())return;
+  cancelMomentum();
+  if(animId){cancelAnimationFrame(animId);animId=null}
+
+  if(e.touches.length===1){
+    const t=e.touches[0];
+    panStartX=t.clientX;panStartY=t.clientY;
+    vpStartX=vp.x;vpStartY=vp.y;
+    isPanning=false;wasDrag=false;
+    velX=0;velY=0;lastMoveT=performance.now();
+  }
+  if(e.touches.length===2){
+    wasDrag=true;isPanning=false;
+    const t0=e.touches[0],t1=e.touches[1];
+    const dx=t0.clientX-t1.clientX,dy=t0.clientY-t1.clientY;
+    pinchPrevDist=Math.sqrt(dx*dx+dy*dy);
+    pinchPrevCx=(t0.clientX+t1.clientX)/2;
+    pinchPrevCy=(t0.clientY+t1.clientY)/2;
+    e.preventDefault();
+  }
+},{passive:false});
+
+document.addEventListener('touchmove',function(e){
+  if(isOverlayOpen())return;
+
+  if(e.touches.length===1&&!wasDrag){
+    const t=e.touches[0];
+    const dx=t.clientX-panStartX,dy=t.clientY-panStartY;
+    if(!isPanning&&Math.sqrt(dx*dx+dy*dy)>DRAG_THRESH){
+      isPanning=true;wasDrag=true;
+    }
+    if(isPanning){
+      const now=performance.now();
+      const ddx=t.clientX-panStartX-(vp.x-vpStartX);
+      const ddy=t.clientY-panStartY-(vp.y-vpStartY);
+      vp.x=vpStartX+dx;
+      vp.y=vpStartY+dy;
+      const dt=now-lastMoveT;
+      if(dt>0){velX=ddx/dt*16;velY=ddy/dt*16}
+      lastMoveT=now;
+      applyVP();
+      e.preventDefault();
+    }
+  }
+
+  if(e.touches.length===2){
+    const t0=e.touches[0],t1=e.touches[1];
+    const dx=t0.clientX-t1.clientX,dy=t0.clientY-t1.clientY;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    const cx=(t0.clientX+t1.clientX)/2;
+    const cy=(t0.clientY+t1.clientY)/2;
+
+    if(pinchPrevDist>0){
+      const factor=dist/pinchPrevDist;
+      let ns=vp.s*factor;
+      ns=Math.max(MIN_S,Math.min(MAX_S,ns));
+      const af=ns/vp.s;
+      /* zoom toward pinch center */
+      vp.x=cx-af*(cx-vp.x);
+      vp.y=cy-af*(cy-vp.y);
+      vp.s=ns;
+      /* pan with two fingers */
+      vp.x+=cx-pinchPrevCx;
+      vp.y+=cy-pinchPrevCy;
+    }
+    pinchPrevDist=dist;pinchPrevCx=cx;pinchPrevCy=cy;
+    applyVP();
+    e.preventDefault();
+  }
+},{passive:false});
+
+document.addEventListener('touchend',function(e){
+  if(e.touches.length<2){pinchPrevDist=0}
+  if(e.touches.length===1&&wasDrag){
+    /* transitioning from pinch to single finger — reset pan origin */
+    const t=e.touches[0];
+    panStartX=t.clientX;panStartY=t.clientY;
+    vpStartX=vp.x;vpStartY=vp.y;
+    isPanning=false;
+  }
+  if(e.touches.length===0){
+    if(isPanning){startMomentum()}
+    isPanning=false;
+    setTimeout(()=>{wasDrag=false},50);
+  }
+},{passive:true});
+
+function startMomentum(){
+  const friction=0.94;
+  function step(){
+    if(Math.abs(velX)<.3&&Math.abs(velY)<.3){momentumId=null;return}
+    vp.x+=velX;vp.y+=velY;
+    velX*=friction;velY*=friction;
+    applyVP();
+    momentumId=requestAnimationFrame(step);
+  }
+  momentumId=requestAnimationFrame(step);
+}
+
+/* Mouse wheel zoom for desktop */
+document.addEventListener('wheel',function(e){
+  if(isOverlayOpen())return;
+  e.preventDefault();
+  const factor=e.deltaY<0?1.08:1/1.08;
+  let ns=vp.s*factor;
+  ns=Math.max(MIN_S,Math.min(MAX_S,ns));
+  const af=ns/vp.s;
+  vp.x=e.clientX-af*(e.clientX-vp.x);
+  vp.y=e.clientY-af*(e.clientY-vp.y);
+  vp.s=ns;
+  applyVP();
+},{passive:false});
+
+/* Mouse drag for desktop */
+let mouseDown=false,mouseSX=0,mouseSY=0,mouseVpSX=0,mouseVpSY=0,mouseDragged=false;
+document.addEventListener('mousedown',function(e){
+  if(isOverlayOpen()||e.button!==0)return;
+  mouseDown=true;mouseDragged=false;
+  mouseSX=e.clientX;mouseSY=e.clientY;
+  mouseVpSX=vp.x;mouseVpSY=vp.y;
+  cancelMomentum();
+});
+document.addEventListener('mousemove',function(e){
+  if(!mouseDown)return;
+  const dx=e.clientX-mouseSX,dy=e.clientY-mouseSY;
+  if(!mouseDragged&&Math.sqrt(dx*dx+dy*dy)>5)mouseDragged=true;
+  if(mouseDragged){vp.x=mouseVpSX+dx;vp.y=mouseVpSY+dy;applyVP()}
+});
+document.addEventListener('mouseup',function(){mouseDown=false;setTimeout(()=>{mouseDragged=false},50)});
+
+/* ========== BUILD GALAXY ========== */
+let planetX,planetY,starsRevealed=false;
+const starEls=[];
+
+function buildGalaxy(){
+  const W=window.innerWidth,H=window.innerHeight;
+  const mob=W<600;
+  const pSize=mob?48:65;
+  planetX=W/2;planetY=H/2;
+
+  /* Planet */
+  const p=document.createElement('div');
+  p.className='planet';
+  p.style.cssText=`left:${planetX-pSize}px;top:${planetY-pSize}px;width:${pSize*2}px;height:${pSize*2}px`;
+  p.innerHTML='<div class="planet-sphere"><div class="body"></div><div class="ring"></div></div>';
+  p.addEventListener('click',function(e){if(wasDrag||mouseDragged)return;zoomIn()});
+  uni.appendChild(p);
+
+  /* Planet label */
+  const pl=document.createElement('div');
+  pl.className='planet-label';
+  pl.textContent='Applications of Calculus';
+  pl.style.cssText=`left:${planetX-100}px;top:${planetY+pSize+10}px`;
+  if(mob)pl.style.cssText=`left:${planetX-75}px;top:${planetY+pSize+6}px`;
+  uni.appendChild(pl);
+
+  /* Stars (subtopics) */
+  const n=TOPICS.length;
+  TOPICS.forEach((topic,i)=>{
+    const angle=-Math.PI/2+i*Math.PI*2/n;
+    const dist=mob?(72+(i%3)*7):(170+(i%3)*15);
+    const sx=planetX+Math.cos(angle)*dist;
+    const sy=planetY+Math.sin(angle)*dist;
+
+    /* Connection line */
+    const line=document.createElement('div');
+    line.className='conn-line';
+    const ldx=sx-planetX,ldy=sy-planetY;
+    const len=Math.sqrt(ldx*ldx+ldy*ldy);
+    const ang=Math.atan2(ldy,ldx)*180/Math.PI;
+    line.style.cssText=`left:${planetX}px;top:${planetY}px;width:${len}px;transform:rotate(${ang}deg);background:${topic.color}`;
+    uni.appendChild(line);
+
+    /* Star */
+    const s=document.createElement('div');
+    s.className='star';
+    s.style.cssText=`left:${sx-11}px;top:${sy-11}px;color:${topic.color}`;
+    s.innerHTML=`<div class="glow" style="box-shadow:0 0 10px ${topic.color}"></div><div class="core"></div>`;
+    s.dataset.topic=topic.name;
+    s.addEventListener('click',function(e){if(wasDrag||mouseDragged)return;openStudy(topic.name)});
+    uni.appendChild(s);
+    starEls.push(s);
+
+    /* Star label */
+    const sl=document.createElement('div');
+    sl.className='star-label';
+    const prog=getProgress(topic.name);
+    const labelOff=mob?20:24;
+    sl.style.cssText=`left:${sx-45}px;top:${sy+labelOff}px;color:${topic.color}`;
+    if(mob)sl.style.cssText=`left:${sx-40}px;top:${sy+18}px;color:${topic.color}`;
+    sl.innerHTML=`${topic.icon} ${topic.name}<span class="star-count" id="cnt_${i}">${prog.done}/${prog.total}</span>`;
+    uni.appendChild(sl);
+  });
+
+  /* Spaceship */
+  const shipAngle=-Math.PI/2+Math.PI*2/n*3.5;
+  const shipDist=mob?110:230;
+  const shipX=planetX+Math.cos(shipAngle)*shipDist;
+  const shipY=planetY+Math.sin(shipAngle)*shipDist;
+
+  const ship=document.createElement('div');
+  ship.className='spaceship';
+  ship.style.cssText=`left:${shipX-24}px;top:${shipY-24}px`;
+  ship.innerHTML=`<div class="ship-body"><div class="ship-hex"></div><div class="ship-icon">🚀</div><div class="ship-ring"></div></div><div class="ship-label">Formula Vault</div>`;
+  ship.addEventListener('click',function(e){if(wasDrag||mouseDragged)return;openFormula()});
+  uni.appendChild(ship);
+}
+
+function refreshCounts(){
+  TOPICS.forEach((t,i)=>{
+    const el=document.getElementById('cnt_'+i);
+    if(el){const p=getProgress(t.name);el.textContent=p.done+'/'+p.total}
+  });
+}
+
+/* ========== ZOOM CONTROLS ========== */
+function zoomIn(){
+  if(starsRevealed)return;
+  const W=window.innerWidth,H=window.innerHeight;
+  const mob=W<600;
+  const ts=mob?2.2:2.5;
+  const tx=W/2*(1-ts);
+  const ty=H/2*(1-ts);
+  animateTo(tx,ty,ts,600);
+  setTimeout(()=>{
+    starsRevealed=true;
+    document.querySelectorAll('.star').forEach(s=>s.classList.add('vis'));
+    document.querySelectorAll('.star-label').forEach(s=>s.classList.add('vis'));
+    document.querySelectorAll('.conn-line').forEach(s=>s.classList.add('vis'));
+    document.querySelectorAll('.spaceship').forEach(s=>s.classList.add('vis'));
+  },200);
+  document.getElementById('backBtn').style.display='block';
+}
+
+function zoomOut(){
+  animateTo(0,0,1,500);
+  starsRevealed=false;
+  document.querySelectorAll('.star').forEach(s=>s.classList.remove('vis'));
+  document.querySelectorAll('.star-label').forEach(s=>s.classList.remove('vis'));
+  document.querySelectorAll('.conn-line').forEach(s=>s.classList.remove('vis'));
+  document.querySelectorAll('.spaceship').forEach(s=>s.classList.remove('vis'));
+  document.getElementById('backBtn').style.display='none';
+  refreshCounts();
+}
+
+/* ========== STUDY PANEL ========== */
+let curTopic='',curQi=0;
+
+function openStudy(topic){
+  curTopic=topic;curQi=0;
+  document.getElementById('panelTitle').textContent=topic;
+  renderQ();
+  document.getElementById('studyOv').classList.add('open');
+}
+function closeStudy(){
+  document.getElementById('studyOv').classList.remove('open');
+  refreshCounts();
+}
+function renderQ(){
+  const qs=QUESTIONS[curTopic];if(!qs||!qs.length)return;
+  const q=qs[curQi];
+  const rk=ratingKey(curTopic,curQi);
+  const rated=state.ratings[rk];
+  const topicObj=TOPICS.find(t=>t.name===curTopic);
+  const color=topicObj?topicObj.color:'#ff4d00';
+
+  let diffStars='';
+  for(let i=0;i<5;i++)diffStars+=`<span style="color:${i<q.d?'var(--gold)':'#333'}">${i<q.d?'★':'☆'}</span>`;
+
+  let html=`<div class="diff-stars">${diffStars}</div>`;
+  html+=`<div class="q-card" style="border-top:3px solid ${color}">`;
+  html+=`<div class="q-num">Question ${curQi+1} of ${qs.length}${rated?' · ✓ Done':''}</div>`;
+  html+=`<div class="q-text">${escHtml(q.q)}</div>`;
+  html+=`<button class="q-btn btn-hint" onclick="toggleHint()">💡 Hint</button>`;
+  html+=`<button class="q-btn btn-show" onclick="showAns()">Show Answer</button>`;
+  html+=`<div class="hint-box" id="hintBox">${escHtml(q.hint)}</div>`;
+  html+=`<div class="ans-box" id="ansBox">${escHtml(q.ans)}</div>`;
+  html+=`<div class="rate-row" id="rateRow">`;
+  html+=`<button class="rate-btn rate-nailed" onclick="rate('nailed')">⚡ Nailed It</button>`;
+  html+=`<button class="rate-btn rate-practice" onclick="rate('practice')">🔄 Need Practice</button>`;
+  html+=`</div></div>`;
+  html+=`<div class="q-nav">`;
+  html+=`<button class="nav-btn" onclick="prevQ()" ${curQi===0?'disabled':''}>◂ Prev</button>`;
+  html+=`<button class="nav-btn" onclick="nextQ()" ${curQi>=qs.length-1?'disabled':''}>Next ▸</button>`;
+  html+=`</div>`;
+  document.getElementById('panelBody').innerHTML=html;
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function toggleHint(){document.getElementById('hintBox').classList.toggle('show')}
+function showAns(){document.getElementById('ansBox').classList.add('show');document.getElementById('rateRow').classList.add('show')}
+function rate(r){
+  const rk=ratingKey(curTopic,curQi);
+  if(!state.ratings[rk]){addXP(r==='nailed'?15:5)}
+  state.ratings[rk]=r;saveState();
+  const qs=QUESTIONS[curTopic];
+  if(curQi<qs.length-1){curQi++;renderQ()}else{closeStudy()}
+}
+function prevQ(){if(curQi>0){curQi--;renderQ()}}
+function nextQ(){const qs=QUESTIONS[curTopic];if(curQi<qs.length-1){curQi++;renderQ()}}
+
+/* ========== FORMULA PANEL ========== */
+function openFormula(){
+  document.getElementById('formulaOv').classList.add('open');
+  buildFormulas();
+}
+function closeFormula(){document.getElementById('formulaOv').classList.remove('open')}
+function buildFormulas(){
+  let h='';
+
+  h+=`<div class="formula-section"><h3>📐 Differentiation Rules</h3>`;
+  h+=fi('Power Rule','d/dx(xⁿ) = nxⁿ⁻¹');
+  h+=fi('Chain Rule','d/dx[f(g(x))] = f′(g(x)) · g′(x)');
+  h+=fi('Product Rule','d/dx[fg] = f′g + fg′');
+  h+=fi('Quotient Rule','d/dx[f/g] = (f′g − fg′) / g²');
+  h+=`</div>`;
+
+  h+=`<div class="formula-section"><h3>🔢 Common Derivatives</h3>`;
+  h+=fi('','d/dx(sin x) = cos x');
+  h+=fi('','d/dx(cos x) = −sin x');
+  h+=fi('','d/dx(eˣ) = eˣ &nbsp;|&nbsp; d/dx(eᵃˣ) = aeᵃˣ');
+  h+=fi('','d/dx(ln x) = 1/x');
+  h+=`</div>`;
+
+  h+=`<div class="formula-section"><h3>📐 Tangent Lines</h3>`;
+  h+=fi('Slope at x = a','m = f′(a)');
+  h+=fi('Equation','y − y₁ = m(x − x₁)');
+  h+=fi('Parallel lines','Same slope → set f′(x) = given slope');
+  h+=`</div>`;
+
+  h+=`<div class="formula-section"><h3>📍 Stationary Points</h3>`;
+  h+=fi('Find them','Set f′(x) = 0 and solve');
+  h+=fi('Second Derivative Test','f″(x) > 0 → Local MIN\nf″(x) < 0 → Local MAX\nf″(x) = 0 → Inconclusive');
+  h+=`</div>`;
+
+  h+=`<div class="formula-section"><h3>📈 Increasing & Decreasing</h3>`;
+  h+=fi('Increasing','f′(x) > 0 on that interval');
+  h+=fi('Decreasing','f′(x) < 0 on that interval');
+  h+=fi('Always increasing','Show f′(x) > 0 for all x\nFor quadratic f′: Δ < 0 and a > 0');
+  h+=`</div>`;
+
+  h+=`<div class="formula-section"><h3>🔄 Points of Inflection</h3>`;
+  h+=fi('Find them','Set f″(x) = 0 and check sign change');
+  h+=fi('Concavity','f″(x) > 0 → Concave Up (∪)\nf″(x) < 0 → Concave Down (∩)');
+  h+=`</div>`;
+
+  h+=`<div class="formula-section"><h3>✏️ Curve Sketching Checklist</h3>`;
+  h+=fi('Step 1','Find where curve crosses axes (y=0, x=0)');
+  h+=fi('Step 2','Find f′(x), set = 0 for turning points');
+  h+=fi('Step 3','Use f″(x) to classify max/min');
+  h+=fi('Step 4','Find inflection points (f″(x) = 0)');
+  h+=fi('Step 5','Note end behaviour, then sketch');
+  h+=`</div>`;
+
+  h+=`<div class="formula-section"><h3>💡 LC Exam Tips</h3>`;
+  h+=tip('Always show your differentiation step — write it out fully');
+  h+=tip('Write "Let f′(x) = 0" explicitly before solving');
+  h+=tip('State the second derivative test result clearly: "f″(x) = ... > 0 ∴ local min"');
+  h+=tip('For "show" questions: work from one side to reach the other');
+  h+=tip('Quotient rule: clearly label u, v, u′, v′ before substituting');
+  h+=tip('Always sanity-check: does your answer match what a rough sketch would show?');
+  h+=`</div>`;
+
+  document.getElementById('formulaBody').innerHTML=h;
+}
+function fi(label,text){
+  const t=escHtml(text).replace(/\n/g,'<br>');
+  if(label)return`<div class="formula-item"><strong>${escHtml(label)}:</strong> ${t}</div>`;
+  return`<div class="formula-item">${t}</div>`;
+}
+function tip(text){return`<div class="tip-item">💡 ${escHtml(text)}</div>`}
+
+/* ========== SETTINGS ========== */
+document.getElementById('settingsBtn').addEventListener('click',()=>{document.getElementById('settingsOv').classList.add('open')});
+function closeSettings(){document.getElementById('settingsOv').classList.remove('open')}
+function resetAll(){
+  if(!confirm('Reset all progress? This cannot be undone.'))return;
+  localStorage.removeItem(KEY);
+  state={xp:0,level:1,streak:0,lastDate:null,ratings:{}};
+  saveState();updateHUD();refreshCounts();closeSettings();
+}
+
+/* ========== INIT ========== */
+loadState();initStars();buildGalaxy();updateHUD();applyVP();
+
+/* Prevent iOS rubber-band */
+document.body.addEventListener('touchmove',function(e){
+  if(!isOverlayOpen())e.preventDefault();
+},{passive:false});
+</script>
+</body>
+</html>
